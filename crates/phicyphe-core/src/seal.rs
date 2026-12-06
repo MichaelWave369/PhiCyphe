@@ -45,7 +45,9 @@ impl PocketKey {
         Self::generate_with(|bytes| getrandom::getrandom(bytes).map_err(|_| SealError::Entropy))
     }
 
-    fn generate_with(fill: impl FnOnce(&mut [u8]) -> Result<(), SealError>) -> Result<Self, SealError> {
+    fn generate_with(
+        fill: impl FnOnce(&mut [u8]) -> Result<(), SealError>,
+    ) -> Result<Self, SealError> {
         let mut material = Zeroizing::new([0; 32]);
         fill(&mut material[..])?;
         Ok(Self {
@@ -239,10 +241,15 @@ mod tests {
     fn published_aes256_gcm_empty_message_vector() {
         // NIST GCM example, zero 256-bit key, zero 96-bit IV, empty AAD/message.
         let cipher = Aes256Gcm::new_from_slice(&[0; 32]).unwrap();
-        let tag = cipher.encrypt(Nonce::from_slice(&[0; 12]), b"".as_ref()).unwrap();
+        let tag = cipher
+            .encrypt(Nonce::from_slice(&[0; 12]), b"".as_ref())
+            .unwrap();
         assert_eq!(
             tag,
-            [0x53, 0x0f, 0x8a, 0xfb, 0xc7, 0x45, 0x36, 0xb9, 0xa9, 0x63, 0xb4, 0xf1, 0xc4, 0xcb, 0x73, 0x8b]
+            [
+                0x53, 0x0f, 0x8a, 0xfb, 0xc7, 0x45, 0x36, 0xb9, 0xa9, 0x63, 0xb4, 0xf1, 0xc4, 0xcb,
+                0x73, 0x8b
+            ]
         );
     }
 
@@ -250,19 +257,31 @@ mod tests {
     fn round_trip_and_object_binding() {
         let (mut vault, a, _) = fixture();
         let wire = vault.seal(&a, &OBJECT, b"synthetic fragment").unwrap();
-        assert_eq!(vault.open(&a, &OBJECT, &wire).unwrap(), b"synthetic fragment");
-        assert_eq!(vault.open(&a, &[0; 32], &wire), Err(SealError::Authentication));
+        assert_eq!(
+            vault.open(&a, &OBJECT, &wire).unwrap(),
+            b"synthetic fragment"
+        );
+        assert_eq!(
+            vault.open(&a, &[0; 32], &wire),
+            Err(SealError::Authentication)
+        );
     }
 
     #[test]
     fn independent_sibling_keys_and_context_binding() {
         let (mut vault, a, b) = fixture();
         let wire = vault.seal(&a, &OBJECT, b"fragment").unwrap();
-        assert_eq!(vault.open(&b, &OBJECT, &wire), Err(SealError::Authentication));
+        assert_eq!(
+            vault.open(&b, &OBJECT, &wire),
+            Err(SealError::Authentication)
+        );
         // Even an accidental key collision would not make the path interchangeable.
         let same_key = Zeroizing::new(*vault.keys.get(&a).unwrap().material);
         vault.keys.get_mut(&b).unwrap().material = same_key;
-        assert_eq!(vault.open(&b, &OBJECT, &wire), Err(SealError::Authentication));
+        assert_eq!(
+            vault.open(&b, &OBJECT, &wire),
+            Err(SealError::Authentication)
+        );
     }
 
     #[test]
@@ -284,7 +303,10 @@ mod tests {
         let (mut vault, a, _) = fixture();
         let first = vault.seal(&a, &OBJECT, b"same").unwrap();
         let second = vault.seal(&a, &OBJECT, b"same").unwrap();
-        assert_ne!(&first[HEADER.len()..PREFIX_LEN], &second[HEADER.len()..PREFIX_LEN]);
+        assert_ne!(
+            &first[HEADER.len()..PREFIX_LEN],
+            &second[HEADER.len()..PREFIX_LEN]
+        );
         assert_eq!(vault.provision(&a), Err(SealError::AlreadyProvisioned));
         vault.keys.get_mut(&a).unwrap().next_nonce = MAX_SEALS_PER_KEY - 1;
         vault.seal(&a, &OBJECT, b"last").unwrap();
@@ -311,7 +333,10 @@ mod tests {
         vault.rotate(&a, "new".into()).unwrap();
         assert_eq!(vault.open(&a, &OBJECT, &wire), Err(SealError::MissingKey));
         vault.provision(&a).unwrap();
-        assert_eq!(vault.open(&a, &OBJECT, &wire), Err(SealError::Authentication));
+        assert_eq!(
+            vault.open(&a, &OBJECT, &wire),
+            Err(SealError::Authentication)
+        );
         vault.quarantine(&b).unwrap();
         vault.rotate(&b, "new-b".into()).unwrap();
         assert_eq!(vault.provision(&b), Err(SealError::Inactive));
@@ -324,7 +349,17 @@ mod tests {
             Err(SealError::Entropy)
         ));
         let (mut vault, a, _) = fixture();
-        assert_eq!(vault.seal(&a, &OBJECT, &vec![0; MAX_PLAINTEXT + 1]), Err(SealError::Limit));
-        assert_eq!(vault.open(&a, &OBJECT, &vec![0; PREFIX_LEN + TAG_LEN + MAX_PLAINTEXT + 1]), Err(SealError::Malformed));
+        assert_eq!(
+            vault.seal(&a, &OBJECT, &vec![0; MAX_PLAINTEXT + 1]),
+            Err(SealError::Limit)
+        );
+        assert_eq!(
+            vault.open(
+                &a,
+                &OBJECT,
+                &vec![0; PREFIX_LEN + TAG_LEN + MAX_PLAINTEXT + 1]
+            ),
+            Err(SealError::Malformed)
+        );
     }
 }
