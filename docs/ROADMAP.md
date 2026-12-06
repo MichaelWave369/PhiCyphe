@@ -1,6 +1,6 @@
 # Operation Event Horizon: nine research gates
 
-First Boundary is merged. First Seal has a symmetric candidate; its PQC acceptance gate remains open. All later gates are planned.
+First Boundary and the symmetric First Seal candidate are merged. Quantum Bridge adds a standalone ML-KEM-768 provider candidate. Gate 02 remains open for reviewed protocol composition and independent assurance. All later gates are planned.
 
 | Gate | Objective | Acceptance condition |
 | --- | --- | --- |
@@ -20,4 +20,4 @@ Compare a monolithic encrypted object, a flat compartment system, nested domains
 
 ## Decisions deferred
 
-The symmetric research profile selects AES-256-GCM, not a validated deployment. No KEM provider or combiner until further protocol/provider review; no quantum hardware dependency; no unbounded recursion; no use of domain geometry as entropy; no claims that erasure coding alone provides secrecy.
+The symmetric research profile selects AES-256-GCM, not a validated deployment. Quantum Bridge selects AWS-LC ML-KEM-768 as an isolated research provider; no KEM combiner or authenticated protocol until further review; no quantum hardware dependency; no unbounded recursion; no use of domain geometry as entropy; no claims that erasure coding alone provides secrecy.
