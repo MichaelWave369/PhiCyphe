@@ -1,6 +1,6 @@
 # Operation Event Horizon: nine research gates
 
-All gates beyond First Boundary are planned, not shipped.
+First Boundary is merged. First Seal has a symmetric candidate; its PQC acceptance gate remains open. All later gates are planned.
 
 | Gate | Objective | Acceptance condition |
 | --- | --- | --- |
@@ -20,4 +20,4 @@ Compare a monolithic encrypted object, a flat compartment system, nested domains
 
 ## Decisions deferred
 
-No choice of real cryptography providers or KEM combiner until protocol review; no quantum hardware dependency; no unbounded recursion; no use of domain geometry as entropy; no claims that erasure coding alone provides secrecy.
+The symmetric research profile selects AES-256-GCM, not a validated deployment. No KEM provider or combiner until further protocol/provider review; no quantum hardware dependency; no unbounded recursion; no use of domain geometry as entropy; no claims that erasure coding alone provides secrecy.
