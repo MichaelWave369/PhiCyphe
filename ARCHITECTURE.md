@@ -18,11 +18,15 @@ A vault consumes a Mesh and exposes only read-only mesh access; all lifecycle mu
 
 This is not an authorization service: a caller controlling the vault has administrative and plaintext access. First Boundary capabilities remain a separate prototype, not an access gate for the vault. The fixed suite is versioned, not fully crypto-agile.
 
+## Quantum Bridge: standalone KEM provider candidate
+
+The separate phicyphe-kem crate exposes only a fixed ML-KEM-768 research profile through AWS-LC. It generates ephemeral keys, encodes strict version/suite/kind public frames, and yields unconfirmed secrets (including implicit rejection). It does not share the SealVault's keys or authorize pockets. Identity, transcript binding, key confirmation and reviewed composition are mandatory before connecting these boundaries. See [QUANTUM-BRIDGE](docs/QUANTUM-BRIDGE.md).
+
 ## Future trust architecture (not implemented)
 
 1. Pluggable reviewed providers for AEAD, KEM, signatures, KDF and entropy.
 2. Versioned, authenticated cipher manifests, policy profiles and downgrade protection.
-3. ML-KEM/ML-DSA/SLH-DSA integration through vetted libraries, plus hybrid constructions following reviewed protocol standards.
+3. Authenticated KEM protocol composition and ML-DSA/SLH-DSA integration through vetted libraries; hybrid constructions only following reviewed standards.
 4. Durable identity issuance, revocation, replay defense and monotonic trusted time.
 5. Independent process/VM/hardware domain isolation enforced by PhiOS.
 6. Distributed fragment integrity, erasure coding and independently managed key shares.
