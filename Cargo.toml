@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/phicyphe-core"]
+members = ["crates/phicyphe-core", "crates/phicyphe-kem"]
 resolver = "2"
 
 [workspace.package]
