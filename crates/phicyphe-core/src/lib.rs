@@ -28,32 +28,48 @@ pub enum Error {
 impl PocketPath {
     pub const MAX_DEPTH: usize = 18;
 
-    pub fn root() -> Self { Self(vec![]) }
+    pub fn root() -> Self {
+        Self(vec![])
+    }
 
     pub fn parse(path: &str) -> Result<Self, Error> {
-        if path.is_empty() { return Ok(Self::root()); }
-        let digits: Vec<u8> = path.split('.')
+        if path.is_empty() {
+            return Ok(Self::root());
+        }
+        let digits: Vec<u8> = path
+            .split('.')
             .map(|v| {
-                if v.len() != 1 { return Err(Error::InvalidPath); }
+                if v.len() != 1 {
+                    return Err(Error::InvalidPath);
+                }
                 let c = v.as_bytes()[0];
-                if !(b'0'..=b'8').contains(&c) { return Err(Error::InvalidPath); }
+                if !(b'0'..=b'8').contains(&c) {
+                    return Err(Error::InvalidPath);
+                }
                 Ok(c - b'0')
             })
             .collect::<Result<_, _>>()?;
-        if digits.len() > Self::MAX_DEPTH { return Err(Error::InvalidPath); }
+        if digits.len() > Self::MAX_DEPTH {
+            return Err(Error::InvalidPath);
+        }
         Ok(Self(digits))
     }
 
     pub fn child(&self, slot: u8) -> Result<Self, Error> {
-        if slot > 8 || self.0.len() >= Self::MAX_DEPTH { return Err(Error::InvalidPath); }
+        if slot > 8 || self.0.len() >= Self::MAX_DEPTH {
+            return Err(Error::InvalidPath);
+        }
         let mut p = self.0.clone();
         p.push(slot);
         Ok(Self(p))
     }
 
     pub fn parent(&self) -> Option<Self> {
-        if self.0.is_empty() { None }
-        else { Some(Self(self.0[..self.0.len() - 1].to_vec())) }
+        if self.0.is_empty() {
+            None
+        } else {
+            Some(Self(self.0[..self.0.len() - 1].to_vec()))
+        }
     }
 
     pub fn is_ancestor_of(&self, other: &Self) -> bool {
@@ -61,12 +77,23 @@ impl PocketPath {
     }
 
     pub fn canonical(&self) -> String {
-        self.0.iter().map(u8::to_string).collect::<Vec<_>>().join(".")
+        self.0
+            .iter()
+            .map(u8::to_string)
+            .collect::<Vec<_>>()
+            .join(".")
     }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
-pub enum Operation { Read, Write, Compute, Reconstruct, Rotate, Delegate }
+pub enum Operation {
+    Read,
+    Write,
+    Compute,
+    Reconstruct,
+    Rotate,
+    Delegate,
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Capability {
@@ -92,12 +119,20 @@ pub struct Request<'a> {
 impl Capability {
     /// Checks *exact* domain authority. Parent or sibling authority is not implicit.
     pub fn authorize(&mut self, req: &Request<'_>) -> Result<(), Error> {
-        if self.revoked { return Err(Error::Revoked); }
-        if req.timestamp >= self.expires_at { return Err(Error::Expired); }
-        if self.epoch != req.epoch { return Err(Error::WrongEpoch); }
-        if self.subject != req.subject || &self.domain != req.domain
+        if self.revoked {
+            return Err(Error::Revoked);
+        }
+        if req.timestamp >= self.expires_at {
+            return Err(Error::Expired);
+        }
+        if self.epoch != req.epoch {
+            return Err(Error::WrongEpoch);
+        }
+        if self.subject != req.subject
+            || &self.domain != req.domain
             || !self.operations.contains(&req.operation)
-            || self.uses >= self.max_uses {
+            || self.uses >= self.max_uses
+        {
             return Err(Error::PermissionDenied);
         }
         self.uses = self.uses.checked_add(1).ok_or(Error::PermissionDenied)?;
@@ -106,23 +141,44 @@ impl Capability {
 
     /// Delegation cannot expand the source authority's domain, operations, epoch or lifetime.
     /// The parent must explicitly possess the Delegate operation.
-    pub fn delegate(&self, subject: String, domain: PocketPath,
-        operations: BTreeSet<Operation>, expires_at: u64, max_uses: u64
+    pub fn delegate(
+        &self,
+        subject: String,
+        domain: PocketPath,
+        operations: BTreeSet<Operation>,
+        expires_at: u64,
+        max_uses: u64,
     ) -> Result<Self, Error> {
-        if self.revoked || !self.operations.contains(&Operation::Delegate)
+        if self.revoked
+            || !self.operations.contains(&Operation::Delegate)
             || self.uses >= self.max_uses
-            || self.domain != domain || expires_at > self.expires_at
-            || max_uses == 0 || max_uses > self.max_uses.saturating_sub(self.uses)
-            || !operations.is_subset(&self.operations) {
+            || self.domain != domain
+            || expires_at > self.expires_at
+            || max_uses == 0
+            || max_uses > self.max_uses.saturating_sub(self.uses)
+            || !operations.is_subset(&self.operations)
+        {
             return Err(Error::PermissionDenied);
         }
-        Ok(Self { subject, domain, operations, epoch: self.epoch,
-            expires_at, max_uses, uses: 0, revoked: false })
+        Ok(Self {
+            subject,
+            domain,
+            operations,
+            epoch: self.epoch,
+            expires_at,
+            max_uses,
+            uses: 0,
+            revoked: false,
+        })
     }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum DomainState { Active, Quarantined, Retired }
+pub enum DomainState {
+    Active,
+    Quarantined,
+    Retired,
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Domain {
@@ -142,33 +198,57 @@ impl Mesh {
     pub fn new(root_key_reference: String) -> Self {
         let root = PocketPath::root();
         let mut domains = BTreeMap::new();
-        domains.insert(root.clone(), Domain { path: root, epoch: 0,
-            state: DomainState::Active, key_reference: root_key_reference });
+        domains.insert(
+            root.clone(),
+            Domain {
+                path: root,
+                epoch: 0,
+                state: DomainState::Active,
+                key_reference: root_key_reference,
+            },
+        );
         Self { domains }
     }
 
-    pub fn get(&self, path: &PocketPath) -> Option<&Domain> { self.domains.get(path) }
+    pub fn get(&self, path: &PocketPath) -> Option<&Domain> {
+        self.domains.get(path)
+    }
 
     pub fn add(&mut self, path: PocketPath, key_reference: String) -> Result<(), Error> {
-        if self.domains.contains_key(&path) { return Err(Error::DuplicateDomain); }
+        if self.domains.contains_key(&path) {
+            return Err(Error::DuplicateDomain);
+        }
         let parent = path.parent().ok_or(Error::InvalidPath)?;
         let ancestor = self.domains.get(&parent).ok_or(Error::ParentMissing)?;
-        if ancestor.state != DomainState::Active { return Err(Error::InvalidTransition); }
-        self.domains.insert(path.clone(), Domain { path, epoch: 0,
-            state: DomainState::Active, key_reference });
+        if ancestor.state != DomainState::Active {
+            return Err(Error::InvalidTransition);
+        }
+        self.domains.insert(
+            path.clone(),
+            Domain {
+                path,
+                epoch: 0,
+                state: DomainState::Active,
+                key_reference,
+            },
+        );
         Ok(())
     }
 
     pub fn quarantine(&mut self, path: &PocketPath) -> Result<(), Error> {
         let d = self.domains.get_mut(path).ok_or(Error::MissingDomain)?;
-        if d.state != DomainState::Active { return Err(Error::InvalidTransition); }
+        if d.state != DomainState::Active {
+            return Err(Error::InvalidTransition);
+        }
         d.state = DomainState::Quarantined;
         Ok(())
     }
 
     pub fn rotate(&mut self, path: &PocketPath, new_key_reference: String) -> Result<(), Error> {
         let d = self.domains.get_mut(path).ok_or(Error::MissingDomain)?;
-        if d.state == DomainState::Retired { return Err(Error::InvalidTransition); }
+        if d.state == DomainState::Retired {
+            return Err(Error::InvalidTransition);
+        }
         d.epoch = d.epoch.checked_add(1).ok_or(Error::InvalidTransition)?;
         d.key_reference = new_key_reference;
         // A quarantined domain does NOT automatically become active after rotation.
@@ -177,7 +257,9 @@ impl Mesh {
 
     pub fn activate(&mut self, path: &PocketPath) -> Result<(), Error> {
         let d = self.domains.get_mut(path).ok_or(Error::MissingDomain)?;
-        if d.state != DomainState::Quarantined { return Err(Error::InvalidTransition); }
+        if d.state != DomainState::Quarantined {
+            return Err(Error::InvalidTransition);
+        }
         // Activation requires a separate verification workflow in a future milestone.
         Err(Error::PermissionDenied)
     }
@@ -213,7 +295,9 @@ fn digest(seq: u64, event: &str, previous: &[u8; 32]) -> [u8; 32] {
 }
 
 #[derive(Default)]
-pub struct Ledger { entries: Vec<Receipt> }
+pub struct Ledger {
+    entries: Vec<Receipt>,
+}
 
 impl Ledger {
     pub fn append(&mut self, event: impl Into<String>) -> Result<[u8; 32], Error> {
@@ -221,18 +305,27 @@ impl Ledger {
         let previous = self.entries.last().map(|e| e.hash).unwrap_or([0; 32]);
         let event = event.into();
         let hash = digest(seq, &event, &previous);
-        self.entries.push(Receipt { sequence: seq, event, previous, hash });
+        self.entries.push(Receipt {
+            sequence: seq,
+            event,
+            previous,
+            hash,
+        });
         Ok(hash)
     }
 
-    pub fn entries(&self) -> &[Receipt] { &self.entries }
+    pub fn entries(&self) -> &[Receipt] {
+        &self.entries
+    }
 
     pub fn verify(entries: &[Receipt]) -> Result<[u8; 32], Error> {
         let mut previous = [0u8; 32];
         for (i, entry) in entries.iter().enumerate() {
             let seq = u64::try_from(i).map_err(|_| Error::IntegrityFailure)?;
-            if entry.sequence != seq || entry.previous != previous
-                || entry.hash != digest(seq, &entry.event, &previous) {
+            if entry.sequence != seq
+                || entry.previous != previous
+                || entry.hash != digest(seq, &entry.event, &previous)
+            {
                 return Err(Error::IntegrityFailure);
             }
             previous = entry.hash;
@@ -256,9 +349,16 @@ mod tests {
         values.iter().copied().collect()
     }
     fn cap() -> Capability {
-        Capability { subject: "collaborator-1".into(), domain: PocketPath::parse("6.3").unwrap(),
+        Capability {
+            subject: "collaborator-1".into(),
+            domain: PocketPath::parse("6.3").unwrap(),
             operations: ops(&[Operation::Read, Operation::Delegate]),
-            epoch: 4, expires_at: 100, max_uses: 2, uses: 0, revoked: false }
+            epoch: 4,
+            expires_at: 100,
+            max_uses: 2,
+            uses: 0,
+            revoked: false,
+        }
     }
 
     #[test]
@@ -280,7 +380,10 @@ mod tests {
         mesh.add(b.clone(), "b-key".into()).unwrap();
         mesh.quarantine(&a).unwrap();
         assert_eq!(mesh.get(&b).unwrap().state, DomainState::Active);
-        assert_eq!(mesh.add(PocketPath::parse("3.2").unwrap(), "bad".into()), Err(Error::ParentMissing));
+        assert_eq!(
+            mesh.add(PocketPath::parse("3.2").unwrap(), "bad".into()),
+            Err(Error::ParentMissing)
+        );
     }
 
     #[test]
@@ -289,7 +392,10 @@ mod tests {
         let a = PocketPath::parse("1").unwrap();
         mesh.add(a.clone(), "v1".into()).unwrap();
         mesh.quarantine(&a).unwrap();
-        assert_eq!(mesh.add(PocketPath::parse("1.2").unwrap(), "v2".into()), Err(Error::InvalidTransition));
+        assert_eq!(
+            mesh.add(PocketPath::parse("1.2").unwrap(), "v2".into()),
+            Err(Error::InvalidTransition)
+        );
         mesh.rotate(&a, "v2".into()).unwrap();
         assert_eq!(mesh.get(&a).unwrap().state, DomainState::Quarantined);
         assert_eq!(mesh.activate(&a), Err(Error::PermissionDenied));
@@ -299,8 +405,13 @@ mod tests {
     fn no_implicit_parent_or_sibling_authority() {
         let mut c = cap();
         let sibling = PocketPath::parse("6.4").unwrap();
-        let req = Request { subject: "collaborator-1", domain: &sibling,
-            operation: Operation::Read, epoch: 4, timestamp: 1 };
+        let req = Request {
+            subject: "collaborator-1",
+            domain: &sibling,
+            operation: Operation::Read,
+            epoch: 4,
+            timestamp: 1,
+        };
         assert_eq!(c.authorize(&req), Err(Error::PermissionDenied));
         assert_eq!(c.uses, 0);
     }
@@ -309,8 +420,13 @@ mod tests {
     fn expiry_revocation_epoch_and_use_limits_fail_closed() {
         let mut c = cap();
         let p = c.domain.clone();
-        let mut r = Request { subject: "collaborator-1", domain: &p,
-            operation: Operation::Read, epoch: 4, timestamp: 1 };
+        let mut r = Request {
+            subject: "collaborator-1",
+            domain: &p,
+            operation: Operation::Read,
+            epoch: 4,
+            timestamp: 1,
+        };
         c.authorize(&r).unwrap();
         c.authorize(&r).unwrap();
         assert_eq!(c.authorize(&r), Err(Error::PermissionDenied));
@@ -328,14 +444,45 @@ mod tests {
     #[test]
     fn delegation_cannot_expand_authority() {
         let c = cap();
-        assert!(c.delegate("agent".into(), c.domain.clone(),
-            ops(&[Operation::Read]), 50, 1).is_ok());
-        assert_eq!(c.delegate("agent".into(), PocketPath::parse("6.4").unwrap(),
-            ops(&[Operation::Read]), 50, 1), Err(Error::PermissionDenied));
-        assert_eq!(c.delegate("agent".into(), c.domain.clone(),
-            ops(&[Operation::Write]), 50, 1), Err(Error::PermissionDenied));
-        assert_eq!(c.delegate("agent".into(), c.domain.clone(),
-            ops(&[Operation::Read]), 101, 1), Err(Error::PermissionDenied));
+        assert!(c
+            .delegate(
+                "agent".into(),
+                c.domain.clone(),
+                ops(&[Operation::Read]),
+                50,
+                1
+            )
+            .is_ok());
+        assert_eq!(
+            c.delegate(
+                "agent".into(),
+                PocketPath::parse("6.4").unwrap(),
+                ops(&[Operation::Read]),
+                50,
+                1
+            ),
+            Err(Error::PermissionDenied)
+        );
+        assert_eq!(
+            c.delegate(
+                "agent".into(),
+                c.domain.clone(),
+                ops(&[Operation::Write]),
+                50,
+                1
+            ),
+            Err(Error::PermissionDenied)
+        );
+        assert_eq!(
+            c.delegate(
+                "agent".into(),
+                c.domain.clone(),
+                ops(&[Operation::Read]),
+                101,
+                1
+            ),
+            Err(Error::PermissionDenied)
+        );
     }
 
     #[test]
@@ -364,7 +511,8 @@ mod tests {
         let mut m = Mesh::new("root".into());
         let a = PocketPath::parse("4").unwrap();
         m.add(a.clone(), "a".into()).unwrap();
-        m.add(PocketPath::parse("4.2").unwrap(), "b".into()).unwrap();
+        m.add(PocketPath::parse("4.2").unwrap(), "b".into())
+            .unwrap();
         assert_eq!(m.retire(&a), Err(Error::InvalidTransition));
     }
 }
