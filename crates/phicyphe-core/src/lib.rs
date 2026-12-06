@@ -1,7 +1,9 @@
-//! PhiCyphe Operation First Boundary.
+//! PhiCyphe Operation First Seal candidate.
 //!
-//! This crate implements policy and topology contracts, **not encryption**.
+//! Experimental policy, topology and ephemeral authenticated encryption.
 //! No real secrets should be stored or protected using this prototype alone.
+
+pub mod seal;
 
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
