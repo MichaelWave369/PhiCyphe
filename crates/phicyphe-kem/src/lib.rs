@@ -74,9 +74,10 @@ impl Recipient {
 /// The offer must have been authenticated by an external protocol.
 pub fn encapsulate(offer: &[u8]) -> Result<(Vec<u8>, UnconfirmedSecret), KemError> {
     let raw = parse_frame(offer, OFFER_HEADER, PUBLIC_KEY_BYTES)?;
-    let public =
-        EncapsulationKey::new(&ML_KEM_768, raw).map_err(|_| KemError::InvalidPublicKey)?;
-    let (ciphertext, secret) = public.encapsulate().map_err(|_| KemError::ProviderFailure)?;
+    let public = EncapsulationKey::new(&ML_KEM_768, raw).map_err(|_| KemError::InvalidPublicKey)?;
+    let (ciphertext, secret) = public
+        .encapsulate()
+        .map_err(|_| KemError::ProviderFailure)?;
     let response = frame(RESPONSE_HEADER, ciphertext.as_ref(), CIPHERTEXT_BYTES)?;
     Ok((response, UnconfirmedSecret::new(secret)?))
 }
@@ -116,7 +117,10 @@ mod tests {
         let (response, sender_secret) = encapsulate(&offer).unwrap();
         assert_eq!(response.len(), HEADER_LEN + CIPHERTEXT_BYTES);
         let recipient_secret = recipient.decapsulate(&response).unwrap();
-        assert_eq!(sender_secret.as_bytes_for_protocol().len(), SHARED_SECRET_BYTES);
+        assert_eq!(
+            sender_secret.as_bytes_for_protocol().len(),
+            SHARED_SECRET_BYTES
+        );
         assert!(sender_secret.as_bytes_for_protocol() == recipient_secret.as_bytes_for_protocol());
     }
 
@@ -153,11 +157,17 @@ mod tests {
             assert!(matches!(encapsulate(&bad), Err(KemError::MalformedFrame)));
         }
         for end in 0..offer.len() {
-            assert!(matches!(encapsulate(&offer[..end]), Err(KemError::MalformedFrame)));
+            assert!(matches!(
+                encapsulate(&offer[..end]),
+                Err(KemError::MalformedFrame)
+            ));
         }
         let mut oversized = offer;
         oversized.push(0);
-        assert!(matches!(encapsulate(&oversized), Err(KemError::MalformedFrame)));
+        assert!(matches!(
+            encapsulate(&oversized),
+            Err(KemError::MalformedFrame)
+        ));
     }
 
     #[test]
@@ -177,7 +187,10 @@ mod tests {
         ));
         let mut oversized = response;
         oversized.push(0);
-        assert!(matches!(recipient.decapsulate(&oversized), Err(KemError::MalformedFrame)));
+        assert!(matches!(
+            recipient.decapsulate(&oversized),
+            Err(KemError::MalformedFrame)
+        ));
     }
 
     #[test]
