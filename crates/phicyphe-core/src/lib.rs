@@ -68,15 +68,6 @@ impl PocketPath {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum Operation { Read, Write, Compute, Reconstruct, Rotate, Delegate }
 
-impl Operation {
-    fn code(self) -> u8 {
-        match self {
-            Self::Read => 1, Self::Write => 2, Self::Compute => 3,
-            Self::Reconstruct => 4, Self::Rotate => 5, Self::Delegate => 6,
-        }
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Capability {
     pub subject: String,
