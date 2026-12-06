@@ -5,7 +5,7 @@
 PhiCyphe explores compartmentalized cryptographic domains, post-quantum crypto-agility, Nested Bubble Gear, Altermath contracts, Infinite Pocket Square addressing, holographic fragment organization, and JoyVein369-style scoped authority.
 
 > **SECURITY STATUS: EXPERIMENTAL / NOT SUITABLE FOR PROTECTING REAL SECRETS.**
-> R0.2 candidate adds real AES-256-GCM authenticated encryption with ephemeral in-memory keys. It does **not** authenticate identities, provide durable key custody, implement post-quantum cryptography or secret sharing, or enforce authoritative policy. Never use real secrets.
+> R0.3 candidate adds a standalone ML-KEM-768 provider alongside the ephemeral AES-256-GCM seal. It does **not** provide an authenticated post-quantum protocol, authenticate identities, provide durable key custody or secret sharing, or enforce authoritative policy. Never use real secrets.
 
 ## Operation First Boundary (R0.1)
 
@@ -24,9 +24,16 @@ PhiCyphe explores compartmentalized cryptographic domains, post-quantum crypto-a
 - AES-256-GCM protects bounded objects with authenticated domain, epoch, key reference and object ID.
 - Internal nonce counters, strict version/suite decoding, tamper rejection and no fallback.
 - Quarantine blocks a subtree; siblings remain usable. Rotation discards the old key; recovery is deliberately absent.
-- Gate 02 remains open: ML-KEM, reviewed protocol composition, persistent custody and independent verification are deferred.
+- The symmetric profile remains unchanged. Gate 02 is open for reviewed protocol composition, persistent custody and independent verification.
 
 See [First Seal specification and verification register](docs/FIRST-SEAL.md).
+
+## Operation Quantum Bridge (R0.3 candidate, Gate 02 partial)
+
+- Isolated `phicyphe-kem` Rust crate: AWS-LC ML-KEM-768 key generation, encapsulation and decapsulation.
+- Strict versioned framing, one-use recipient handle, unconfirmed provider-owned shared secret.
+- NIST ACVP sample vectors for valid decapsulation and implicit rejection.
+- No authenticated key exchange, hybrid construction or direct KEM-to-AES key use. See [Quantum Bridge](docs/QUANTUM-BRIDGE.md).
 
 ## Build
 
