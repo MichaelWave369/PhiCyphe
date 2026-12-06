@@ -12,6 +12,12 @@ Capabilities are exact-domain only, with no ambient parent/sibling privilege. De
 
 Domain rotation increments an epoch and changes its external key reference. Rotation does not itself make quarantined domains active; restoration is intentionally denied. Hash-chain receipts are reproducible and alteration-detecting relative to a trusted checkpoint; they are not signed, externally witnessed or durable in this prototype.
 
+## First Seal: experimental symmetric profile
+
+A vault consumes a Mesh and exposes only read-only mesh access; all lifecycle mutations go through the vault. Each provisioned pocket receives independent OS-random AES-256 key material. Keys are private, non-clonable and ephemeral. The vault requires an active pocket and active ancestors for sealing/opening; quarantine therefore denies descendants but not siblings. Rotation invalidates the old key, with no data migration or implicit reactivation. See [FIRST-SEAL](docs/FIRST-SEAL.md) for the wire and AAD contracts.
+
+This is not an authorization service: a caller controlling the vault has administrative and plaintext access. First Boundary capabilities remain a separate prototype, not an access gate for the vault. The fixed suite is versioned, not fully crypto-agile.
+
 ## Future trust architecture (not implemented)
 
 1. Pluggable reviewed providers for AEAD, KEM, signatures, KDF and entropy.

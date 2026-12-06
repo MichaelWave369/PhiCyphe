@@ -1,12 +1,14 @@
 # Security policy
 
-**PhiCyphe R0.1 is a research prototype, not a cryptographic protection product.**
+**PhiCyphe R0.2 candidate is a research prototype, not a cryptographic protection product.**
 
-Do not use it to protect credentials, personal data, production infrastructure or persistent secrets. The initial crate does not encrypt data. The policy checks are in-memory and rely on caller-supplied identity and time; they are not a complete security boundary.
+Do not use it to protect credentials, personal data, production infrastructure or persistent secrets. The seal module encrypts synthetic data with ephemeral AES-256-GCM keys. Do not persist its ciphertext expecting recovery. The policy checks are in-memory and rely on caller-supplied identity and time; they are not a complete security boundary.
 
 ## Threat model
 
 In scope for R0.1 tests: malformed pocket paths, accidental cross-domain authority, unauthorized delegation, expired/revoked/epoch-mismatched capabilities, invalid lifecycle transitions, quorum boundary errors, and simple modification or reordering of hash-chain entries.
+
+R0.2 additionally tests authenticated object and pocket binding, malformed or tampered envelopes, nonce exhaustion, entropy failure, subtree quarantine and stale-key denial. This assumes a single trusted process with no memory snapshot/fork/rollback, and unique independently generated keys. GCM is not nonce-misuse resistant if these assumptions fail. The vault is not a JoyVein369 authority: any caller holding it can provision, rotate or read. Key zeroization is best effort, not proof of memory erasure. Replayed valid ciphertext is currently accepted.
 
 Not yet addressed: malicious runtimes, hostile hosts, side channels, endpoint compromise, stolen keys, forged identities, clock rollback, parallel capability-use races, crash recovery, persistent rollback, compromised dependencies, algorithm substitution, compromised logging authority, malicious build infrastructure, denial-of-service, cryptographic protocol security, quantum adversaries or durable tamper resistance.
 
